@@ -69,6 +69,14 @@ def test_asks_for_mph_and_inches_in_utc(wx):
 
 
 @responses.activate
+def test_proxy_secret_is_sent_as_bearer_auth():
+    install_server()
+    provider = OpenMeteoWeather(URL, proxy_secret="worker-secret")
+    provider.get_weather([(30.0, -95.0, T)])
+    assert responses.calls[0].request.headers["Authorization"] == "Bearer worker-secret"
+
+
+@responses.activate
 def test_multiple_locations_keep_their_order(wx):
     install_server()
     a, b = wx.get_weather([(30.0, -95.0, T), (31.0, -96.0, T)])

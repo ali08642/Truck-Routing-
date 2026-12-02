@@ -17,10 +17,12 @@ class OpenMeteoWeather(HourlyWeatherProvider):
     def __init__(
         self,
         base_url: str = "https://api.open-meteo.com/v1/forecast",
+        proxy_secret: str = "",
         session=None,
         cache=None,
     ):
         self.base_url = base_url
+        self.proxy_secret = proxy_secret
         super().__init__(session=session, cache=cache)
 
     def _fetch(
@@ -37,7 +39,19 @@ class OpenMeteoWeather(HourlyWeatherProvider):
             "end_date": end.isoformat(),
         }
         try:
-            data = request_json(self.session, "GET", self.base_url, params=params, timeout=30)
+            headers = (
+                {"Authorization": f"Bearer {self.proxy_secret}"}
+                if self.proxy_secret
+                else {}
+            )
+            data = request_json(
+                self.session,
+                "GET",
+                self.base_url,
+                params=params,
+                timeout=30,
+                headers=headers,
+            )
         except UpstreamHTTPError as exc:
             raise ProviderError(f"Weather service error: {exc.detail}") from exc
 

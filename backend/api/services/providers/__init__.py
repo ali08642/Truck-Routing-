@@ -8,7 +8,10 @@ def _get_weather_provider():
     if settings.WEATHER_PROVIDER == "open_meteo":
         from .open_meteo import OpenMeteoWeather
 
-        return OpenMeteoWeather(settings.OPEN_METEO_URL)
+        return OpenMeteoWeather(
+            settings.OPEN_METEO_URL,
+            proxy_secret=settings.OPEN_METEO_PROXY_SECRET,
+        )
     if settings.WEATHER_PROVIDER == "weatherapi":
         from .weatherapi import WeatherApiWeather
 

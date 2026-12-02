@@ -20,6 +20,7 @@ Names only; do not commit values:
 - `ORS_API_KEY`
 - `ORS_BASE_URL`
 - `OPEN_METEO_URL`
+- `OPEN_METEO_PROXY_SECRET`
 - `WEATHER_PROVIDER=open_meteo|weatherapi`
 - `WEATHERAPI_API_KEY`
 - `WEATHERAPI_BASE_URL`
@@ -79,6 +80,17 @@ npm run build
 - Sustained wind is used, not gusts.
 - Departure may be naive origin-local time or an offset-aware ISO timestamp.
 - The app uses DST-aware IANA zones, UTC API timestamps, nearest-hour wind, and end-of-hour rain/snow semantics.
+
+## Optional Open-Meteo Cloudflare proxy
+
+Open-Meteo notes that serverless hosting provider IPs can encounter rate limits and suggests Cloudflare Workers. The proxy below forwards only forecast requests to Open-Meteo; it does not replace the Django backend.
+
+1. In Cloudflare, create a Worker and deploy `workers/open-meteo-proxy/src/index.js`. Its public endpoint is `<worker-url>/v1/forecast`.
+2. In the Worker settings, add `OPEN_METEO_PROXY_SECRET` as a secret. Generate a long random value and do not commit or share it.
+3. In the Django host's environment, set `OPEN_METEO_URL` to `<worker-url>/v1/forecast` and set `OPEN_METEO_PROXY_SECRET` to the same value. Keep `WEATHER_PROVIDER=open_meteo`, then restart/redeploy Django.
+4. Verify `/api/health/`, then test route analysis and the heatmap. Keep the existing backend URL in the frontend until both work.
+
+The Worker returns 401 when the secret is missing or incorrect. If the proxy does not reduce Open-Meteo 429s, switch `OPEN_METEO_URL` back to `https://api.open-meteo.com/v1/forecast` and remove the proxy secret.
 
 ## Live smoke check
 
