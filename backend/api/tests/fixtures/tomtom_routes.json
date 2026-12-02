@@ -1,0 +1,24 @@
+{
+  "routes": [
+    {
+      "summary": {"lengthInMeters": 350000, "travelTimeInSeconds": 14400, "trafficDelayInSeconds": 0, "departureTime": "2026-12-02T12:00:00+00:00", "arrivalTime": "2026-12-02T16:00:00+00:00"},
+      "legs": [{"points": [{"latitude": 32, "longitude": -96}, {"latitude": 33.5, "longitude": -96}, {"latitude": 35, "longitude": -96}]}],
+      "progress": [{"pointIndex": 0, "travelTimeInSeconds": 0, "distanceInMeters": 0}, {"pointIndex": 1, "travelTimeInSeconds": 5400, "distanceInMeters": 175000}, {"pointIndex": 2, "travelTimeInSeconds": 14400, "distanceInMeters": 350000}]
+    },
+    {
+      "summary": {"lengthInMeters": 370000, "travelTimeInSeconds": 15120, "trafficDelayInSeconds": 0, "departureTime": "2026-12-02T12:00:00+00:00", "arrivalTime": "2026-12-02T16:12:00+00:00"},
+      "legs": [{"points": [{"latitude": 32, "longitude": -96}, {"latitude": 33.5, "longitude": -95}, {"latitude": 35, "longitude": -96}]}],
+      "progress": [{"pointIndex": 0, "travelTimeInSeconds": 0, "distanceInMeters": 0}, {"pointIndex": 1, "travelTimeInSeconds": 5670, "distanceInMeters": 185000}, {"pointIndex": 2, "travelTimeInSeconds": 15120, "distanceInMeters": 370000}]
+    },
+    {
+      "summary": {"lengthInMeters": 380000, "travelTimeInSeconds": 15480, "trafficDelayInSeconds": 0, "departureTime": "2026-12-02T12:00:00+00:00", "arrivalTime": "2026-12-02T16:18:00+00:00"},
+      "legs": [{"points": [{"latitude": 32, "longitude": -96}, {"latitude": 33.5, "longitude": -97}, {"latitude": 35, "longitude": -96}]}],
+      "progress": [{"pointIndex": 0, "travelTimeInSeconds": 0, "distanceInMeters": 0}, {"pointIndex": 1, "travelTimeInSeconds": 5805, "distanceInMeters": 190000}, {"pointIndex": 2, "travelTimeInSeconds": 15480, "distanceInMeters": 380000}]
+    },
+    {
+      "summary": {"lengthInMeters": 400000, "travelTimeInSeconds": 16200, "trafficDelayInSeconds": 0, "departureTime": "2026-12-02T12:00:00+00:00", "arrivalTime": "2026-12-02T16:30:00+00:00"},
+      "legs": [{"points": [{"latitude": 32, "longitude": -96}, {"latitude": 33.5, "longitude": -94.5}, {"latitude": 35, "longitude": -96}]}],
+      "progress": [{"pointIndex": 0, "travelTimeInSeconds": 0, "distanceInMeters": 0}, {"pointIndex": 1, "travelTimeInSeconds": 6075, "distanceInMeters": 200000}, {"pointIndex": 2, "travelTimeInSeconds": 16200, "distanceInMeters": 400000}]
+    }
+  ]
+}
