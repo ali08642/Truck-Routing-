@@ -91,9 +91,13 @@ GEOCODE_COUNTRY_SET = os.environ.get("GEOCODE_COUNTRY_SET", "US")
 ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
 ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.heigit.org")
 OPEN_METEO_URL = os.environ.get("OPEN_METEO_URL", "https://api.open-meteo.com/v1/forecast")
+WEATHER_PROVIDER = os.environ.get("WEATHER_PROVIDER", "open_meteo").strip().lower()
+WEATHERAPI_API_KEY = os.environ.get("WEATHERAPI_API_KEY", "")
+WEATHERAPI_BASE_URL = os.environ.get("WEATHERAPI_BASE_URL", "https://api.weatherapi.com/v1")
 
 MAX_DEPARTURE_LEAD_DAYS = int(os.environ.get("MAX_DEPARTURE_LEAD_DAYS", "10"))
-MAX_FORECAST_HOURS = int(os.environ.get("MAX_FORECAST_HOURS", str(15 * 24)))
+DEFAULT_MAX_FORECAST_HOURS = 72 if WEATHER_PROVIDER == "weatherapi" else 15 * 24
+MAX_FORECAST_HOURS = int(os.environ.get("MAX_FORECAST_HOURS", str(DEFAULT_MAX_FORECAST_HOURS)))
 API_THROTTLING_ENABLED = os.environ.get("API_THROTTLING_ENABLED", "true").lower() not in {
     "0", "false", "no", "off"
 }

@@ -34,14 +34,14 @@ No Travel miles > Severe miles > High miles > mile-weighted average risk > durat
 - Provider progress is used for ETAs where available. Geocoding returns and displays the resolved address because ambiguous names can silently map to another place.
 
 ## 7. Performance and resilience
-- Open-Meteo locations are deduplicated to 2 decimals and batched in groups of at most 100. Hourly values are cached for 30 minutes; successful geocoding is cached for 24 hours. Cache outages fail open.
+- Weather locations are deduplicated to 2 decimals and hourly values are cached for 30 minutes; successful geocoding is cached for 24 hours. Open-Meteo batches up to 100 locations per call. WeatherAPI.com makes one call per unique location (bulk is paid); the free-plan three-day forecast is used with a 72-hour default horizon. Cache outages fail open.
 - Route geometries are simplified before response serialization; checkpoint sampling uses provider geometry and progress.
 - Heatmap cells are filtered to a 35-mile buffer around the union of returned routes, capped at 120 cells. The API returns one compact risk-only payload with 49 frames (hours 0–48); the browser scrubs locally on a single canvas.
-- Transient requests retry up to three times with exponential backoff and jitter; 429 honors `Retry-After`. Timeouts are 30 seconds. API keys in query parameters are redacted from diagnostics.
+- Transient network and 5xx failures retry up to three times with exponential backoff and jitter. HTTP 429 fails immediately without waiting for `Retry-After`; API endpoints return a generic 503. Timeouts are bounded. API keys in query parameters are redacted from diagnostics.
 
 ## 8. Error design and limits
 - 400: user-fixable input, geocoding, same/near-identical endpoints, DST gaps, departure/forecast bounds, invalid geometry, or no drivable road.
-- 429: this API's configurable throttle. 502: a generic upstream failure; details are logged server-side only.
+- 429: this API's configurable throttle. 503: an upstream rate limit. 502: a generic upstream failure; details are logged server-side only.
 - Missing, non-finite, or structurally incomplete weather data is an error, never calm weather. Throttling can be disabled for reviewers behind a shared proxy IP; configure `API_NUM_PROXIES` to match the trusted proxy chain.
 
 ## 9. Stateless backend and cache

@@ -3,11 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { useAnalyze } from './hooks/useAnalyze';
 import { TripForm } from './components/TripForm';
 import { ResultsPanel } from './components/ResultsPanel';
-import { getDefaultDeparture } from './utils/format';
 import { Truck, Shield } from 'lucide-react';
 
 const RouteMap = lazy(() => import('./components/RouteMap').then((module) => ({ default: module.RouteMap })));
@@ -32,17 +31,6 @@ export default function App() {
     isPlaying,
     setIsPlaying,
   } = useAnalyze();
-
-  // Run initial analysis on mount so preview loads immediately with 3 realistic corridors
-  useEffect(() => {
-    executeAnalyze({
-      origin: 'Atlanta, GA',
-      destination: 'Chicago, IL',
-      departure_time: getDefaultDeparture(),
-      load_lb: 40000,
-      spacing_miles: 'auto',
-    });
-  }, [executeAnalyze]);
 
   return (
     <div className="flex flex-col h-screen w-screen bg-slate-50 text-slate-900 overflow-hidden select-none">

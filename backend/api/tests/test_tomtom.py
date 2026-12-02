@@ -9,6 +9,7 @@ import requests
 import responses
 
 from api.services.providers.base import LocationNotFound, ProviderError
+from api.services.providers.http import UpstreamRateLimitError
 from api.services.providers.tomtom import TomTomProvider
 from routing_core.geo import route_overlap, simplify
 
@@ -126,25 +127,13 @@ def test_route_fallback_makes_at_most_two_extra_calls(provider):
 
 @responses.activate
 @responses.activate
-def test_429_then_200_retries(monkeypatch, provider):
+def test_429_fails_without_retry(provider):
     url = f"{BASE}/routing/1/calculateRoute/32.000000,-96.000000:35.000000,-96.000000/json"
     responses.add(responses.GET, url, status=429, json={"error": "Too many"})
-    responses.add(responses.GET, url, status=200, json=recorded_routes())
-    monkeypatch.setattr("api.services.providers.http.time.sleep", lambda seconds: None)
 
-    routes = provider.get_routes(ORIGIN, DESTINATION)
-
-    assert routes and len(responses.calls) == 2
-
-
-@responses.activate
-def test_429_three_times_fails(provider):
-    url = f"{BASE}/routing/1/calculateRoute/32.000000,-96.000000:35.000000,-96.000000/json"
-    for _ in range(3):
-        responses.add(responses.GET, url, status=429, json={"error": "Too many"})
-
-    with pytest.raises(ProviderError):
+    with pytest.raises(UpstreamRateLimitError):
         provider.get_routes(ORIGIN, DESTINATION)
+    assert len(responses.calls) == 1
 
 
 @responses.activate

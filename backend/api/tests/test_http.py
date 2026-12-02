@@ -1,6 +1,7 @@
 import requests
 
 from api.services.providers import http
+from api.services.providers.http import UpstreamRateLimitError
 
 
 class Response:
@@ -27,17 +28,22 @@ class QueueSession:
         return item
 
 
-def test_retry_after_header_is_honored(monkeypatch):
+def test_429_fails_immediately_without_retry_or_retry_after_sleep(monkeypatch):
     delays = []
     monkeypatch.setattr(http.time, "sleep", delays.append)
-    monkeypatch.setattr(http.random, "uniform", lambda low, high: 0)
-    session = QueueSession([Response(429, {"error": "slow down"}, {"Retry-After": "3"}), Response(200, {"ok": True})])
+    session = QueueSession(
+        [Response(429, {"error": "slow down"}, {"Retry-After": "26869"})]
+    )
 
-    result = http.request_json(session, "GET", "https://api.test/path", retries=1)
+    try:
+        http.request_json(session, "GET", "https://api.test/path", retries=2)
+    except UpstreamRateLimitError as exc:
+        assert exc.status == 429
+    else:
+        raise AssertionError("Expected rate-limit failure")
 
-    assert result == {"ok": True}
-    assert delays == [3.0]
-    assert session.calls == 2
+    assert delays == []
+    assert session.calls == 1
 
 
 def test_exponential_backoff_uses_three_total_attempts(monkeypatch):

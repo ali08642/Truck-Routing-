@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from api.services.providers.base import ProviderError
+from api.services.providers.http import UpstreamRateLimitError
 
 URL = "/api/routes/analyze/"
 RISKS = {"low", "moderate", "high", "severe", "no_travel"}
@@ -158,6 +159,20 @@ def test_upstream_error_is_generic_and_does_not_leak_provider_details(client, mo
     assert response.status_code == 502
     assert response.json()["detail"] == "Route analysis is temporarily unavailable."
     assert "secret-value" not in response.content.decode()
+
+
+def test_upstream_rate_limit_returns_503_without_provider_details(client, monkeypatch):
+    def rate_limited():
+        raise UpstreamRateLimitError("quota exceeded")
+
+    monkeypatch.setattr("api.views.get_providers", rate_limited)
+    response = post(client)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "A live provider is temporarily rate-limited. Please try again later."
+    )
+    assert "quota exceeded" not in response.content.decode()
 
 
 @pytest.mark.parametrize(

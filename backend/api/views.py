@@ -12,7 +12,7 @@ from .services.providers.base import (
     ProviderError,
     RouteNotFound,
 )
-from .services.providers.http import redact_sensitive
+from .services.providers.http import UpstreamRateLimitError, redact_sensitive
 from .throttling import ConfigurableThrottleMixin
 
 logger = logging.getLogger(__name__)
@@ -45,6 +45,15 @@ class AnalyzeView(ConfigurableThrottleMixin, APIView):
             return Response({"detail": message}, status=400)
         except InvalidTripRequest as exc:
             return Response({"detail": str(exc)}, status=400)
+        except UpstreamRateLimitError as exc:
+            logger.warning(
+                "Route analysis provider rate-limited: %s",
+                redact_sensitive(exc.detail or str(exc)),
+            )
+            return Response(
+                {"detail": "A live provider is temporarily rate-limited. Please try again later."},
+                status=503,
+            )
         except ProviderError as exc:
             logger.warning(
                 "Route analysis upstream failure: %s",

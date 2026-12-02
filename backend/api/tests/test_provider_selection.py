@@ -9,6 +9,7 @@ from api.services.providers.cached import CachedGeocoder
 from api.services.providers.fake import FakeGeocoder, FakeRouter, FakeWeather
 from api.services.providers.tomtom import TomTomProvider
 from api.services.providers.open_meteo import OpenMeteoWeather
+from api.services.providers.weatherapi import WeatherApiWeather
 
 
 def test_fake_provider_is_selected_when_live_environment_is_set(monkeypatch):
@@ -29,12 +30,13 @@ def test_fake_provider_is_selected_without_credentials():
     assert isinstance(providers.weather, FakeWeather)
 
 
-def test_tomtom_is_selected_for_live_routing_and_open_meteo_weather():
+def test_tomtom_keeps_open_meteo_as_the_default_weather_provider():
     with override_settings(
         ROUTING_PROVIDER="tomtom",
         TOMTOM_API_KEY="test-key",
         TOMTOM_BASE_URL="https://tomtom.test",
         GEOCODE_COUNTRY_SET="US",
+        WEATHER_PROVIDER="open_meteo",
         OPEN_METEO_URL="https://meteo.test",
     ):
         providers = get_providers()
@@ -44,12 +46,41 @@ def test_tomtom_is_selected_for_live_routing_and_open_meteo_weather():
     assert isinstance(providers.weather, OpenMeteoWeather)
 
 
+def test_weatherapi_can_be_selected_for_live_routing():
+    with override_settings(
+        ROUTING_PROVIDER="tomtom",
+        TOMTOM_API_KEY="test-key",
+        TOMTOM_BASE_URL="https://tomtom.test",
+        GEOCODE_COUNTRY_SET="US",
+        WEATHER_PROVIDER="weatherapi",
+        WEATHERAPI_API_KEY="weather-test-key",
+        WEATHERAPI_BASE_URL="https://weatherapi.test/v1",
+    ):
+        providers = get_providers()
+
+    assert isinstance(providers.weather, WeatherApiWeather)
+    assert providers.weather.api_key == "weather-test-key"
+    assert providers.weather.base_url == "https://weatherapi.test/v1"
+
+
+def test_weatherapi_requires_its_key_when_selected():
+    with override_settings(
+        ROUTING_PROVIDER="tomtom",
+        TOMTOM_API_KEY="test-key",
+        WEATHER_PROVIDER="weatherapi",
+        WEATHERAPI_API_KEY="",
+    ):
+        with pytest.raises(ImproperlyConfigured, match="WEATHERAPI_API_KEY"):
+            get_providers()
+
+
 def test_legacy_live_value_maps_to_tomtom():
     with override_settings(
         ROUTING_PROVIDER="live",
         TOMTOM_API_KEY="test-key",
         TOMTOM_BASE_URL="https://tomtom.test",
         GEOCODE_COUNTRY_SET="US",
+        WEATHER_PROVIDER="open_meteo",
         OPEN_METEO_URL="https://meteo.test",
     ):
         providers = get_providers()

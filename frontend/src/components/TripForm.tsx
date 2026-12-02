@@ -182,7 +182,7 @@ export const TripForm: React.FC<TripFormProps> = ({
         {/* Departure Time */}
         <div>
           <label htmlFor="departure-input" className="block text-xs font-semibold text-slate-700 mb-1">
-            Departure (Local)
+            Departure (origin local time)
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">

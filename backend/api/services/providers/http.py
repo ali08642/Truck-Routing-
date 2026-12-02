@@ -4,8 +4,6 @@ import logging
 import random
 import re
 import time
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
 import requests
@@ -26,21 +24,6 @@ def _endpoint(url: str) -> str:
     return f"{parsed.netloc}{parsed.path}"
 
 
-def _retry_after_seconds(value: str | None) -> float | None:
-    if not value:
-        return None
-    try:
-        return max(0.0, float(value))
-    except ValueError:
-        try:
-            when = parsedate_to_datetime(value)
-            if when.tzinfo is None:
-                when = when.replace(tzinfo=timezone.utc)
-            return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
-        except (TypeError, ValueError, OverflowError):
-            return None
-
-
 class UpstreamHTTPError(ProviderError):
     """The service answered with a 4xx (our request was refused or invalid)."""
 
@@ -48,6 +31,14 @@ class UpstreamHTTPError(ProviderError):
         super().__init__(f"HTTP {status}: {detail}")
         self.status = status
         self.detail = detail
+
+
+class UpstreamRateLimitError(ProviderError):
+    """The service rate-limited this request; retrying can block for too long."""
+
+    def __init__(self, detail: str):
+        super().__init__("The service's rate limit was reached.", detail=detail)
+        self.status = 429
 
 
 def _detail(resp: requests.Response) -> str:
@@ -77,16 +68,14 @@ def request_json(
 ):
     """Call an API and return parsed JSON.
 
-    Retries network errors, 429 and 5xx (with growing delay). Other 4xx raise
-    UpstreamHTTPError immediately because repeating a bad request won't help.
+    Retries network errors and 5xx (with growing delay). All 4xx responses,
+    including 429, fail immediately because retrying cannot fix the request.
     """
     last_error: ProviderError | None = None
-    retry_after = None
     for attempt in range(retries + 1):
         if attempt:
             base_delay = RETRY_BACKOFF_SECONDS * (2 ** (attempt - 1))
-            time.sleep(max(retry_after or 0.0, base_delay + random.uniform(0, base_delay)))
-            retry_after = None
+            time.sleep(base_delay + random.uniform(0, base_delay))
         try:
             resp = session.request(method, url, timeout=timeout, **kwargs)
         except requests.RequestException as exc:
@@ -94,11 +83,7 @@ def request_json(
             last_error = ProviderError("Could not reach the service.", detail=detail)
             continue
         if resp.status_code == 429:
-            retry_after = _retry_after_seconds(resp.headers.get("Retry-After"))
-            last_error = ProviderError(
-                "The service's rate limit was reached.", detail=redact_sensitive(_detail(resp))
-            )
-            continue
+            raise UpstreamRateLimitError(redact_sensitive(_detail(resp)))
         if resp.status_code >= 500:
             last_error = ProviderError(
                 f"The service had an internal error (HTTP {resp.status_code}).",

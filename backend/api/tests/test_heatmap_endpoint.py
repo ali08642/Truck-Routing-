@@ -4,6 +4,8 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from api.services.providers.http import UpstreamRateLimitError
+
 URL = "/api/weather/heatmap/"
 DEPARTURE = (timezone.now() + timedelta(hours=3)).replace(minute=0, second=0, microsecond=0)
 
@@ -48,6 +50,19 @@ def test_heavier_load_never_lowers_risk(client):
 def test_heatmap_always_returns_hours_zero_through_48(client):
     d = client.post(URL, body(), format="json").json()
     assert len(d["risk"]) == 49
+
+
+def test_upstream_rate_limit_returns_503(client, monkeypatch):
+    def rate_limited():
+        raise UpstreamRateLimitError("quota exceeded")
+
+    monkeypatch.setattr("api.heatmap_api.get_providers", rate_limited)
+    response = client.post(URL, body(), format="json")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "A live provider is temporarily rate-limited. Please try again later."
+    )
 
 
 @pytest.mark.parametrize(

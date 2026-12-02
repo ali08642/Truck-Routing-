@@ -113,11 +113,36 @@ export function toDatetimeLocalValue(date: Date): string {
 /**
  * Default departure time: the start of the next full hour from now.
  */
-export function getDefaultDeparture(): string {
-  const d = new Date();
-  d.setMinutes(0, 0, 0);
-  d.setHours(d.getHours() + 1);
-  return toDatetimeLocalValue(d);
+export function getDefaultDeparture(
+  timeZone = 'America/New_York',
+  now = new Date()
+): string {
+  const nextHour = new Date(now);
+  nextHour.setUTCMinutes(0, 0, 0);
+  nextHour.setUTCHours(nextHour.getUTCHours() + 1);
+
+  const parts = new Map(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(nextHour)
+      .map(({ type, value }) => [type, value])
+  );
+  const year = parts.get('year');
+  const month = parts.get('month');
+  const day = parts.get('day');
+  const hour = parts.get('hour');
+  const minute = parts.get('minute');
+  if (!year || !month || !day || !hour || !minute) {
+    throw new Error('Could not format the default departure time.');
+  }
+  return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
 /**

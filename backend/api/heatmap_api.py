@@ -13,7 +13,7 @@ from .serializers import MAX_LOAD_LB, DepartureDateTimeField
 from .services.heatmap import MAX_HOURS, build_heatmap
 from .services.providers import get_providers
 from .services.providers.base import InvalidTripRequest, ProviderError
-from .services.providers.http import redact_sensitive
+from .services.providers.http import UpstreamRateLimitError, redact_sensitive
 from .services.time_utils import InvalidDepartureTime, resolve_departure, timezone_name
 from .throttling import ConfigurableThrottleMixin
 
@@ -73,6 +73,15 @@ class HeatmapView(ConfigurableThrottleMixin, APIView):
             )
         except (InvalidDepartureTime, InvalidTripRequest) as exc:
             return Response({"detail": str(exc)}, status=400)
+        except UpstreamRateLimitError as exc:
+            logger.warning(
+                "Weather heatmap provider rate-limited: %s",
+                redact_sensitive(exc.detail or str(exc)),
+            )
+            return Response(
+                {"detail": "A live provider is temporarily rate-limited. Please try again later."},
+                status=503,
+            )
         except ProviderError as exc:
             logger.warning(
                 "Weather heatmap upstream failure: %s",
